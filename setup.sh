@@ -13,7 +13,7 @@ set -Eeuo pipefail
 readonly BINARY_ASSET_PATTERN='.*((unknown-)?linux(-gnu)?).*(x86_64|amd64|x64).*\.(tar\.gz|txz|zip)$|.*(x86_64|amd64|x64).*((unknown-)?linux(-gnu)?).*\.(tar\.gz|txz|zip)$'
 
 install_docker() {
-    local apt_source_template="${SCRIPT_DIR:-$HOME}/.config/docker/docker.sources"
+    local apt_source_template="${SCRIPT_DIR:-$HOME}/docker/docker.sources"
     local code_name=""
     local architecture=""
     local apt_source_temp=""
@@ -33,7 +33,7 @@ install_docker() {
 
     if ! has_kvm; then
         printf "Docker sandboxes requires KVM for local sandboxes (mainly AI).\n"
-        return 1
+        return 0
     fi
 
     # Remove conflicting packages.
@@ -99,12 +99,10 @@ install_nodejs() {
     local version="v26.13.1"
     local platform="linux-x64"
     local package_name="node-${version}-${platform}.tar.gz"
-
     local binary_download_url="https://nodejs.org/dist/${version}/node-${version}-${platform}.tar.gz"
     local install_directory="$CUSTOM_USER_APPS_DIR/nodejs"
     local temp_file=""
-    
-    temp_dir="$(mktemp -d)"
+    local temp_dir="$(mktemp -d)"
     exclude_temp_path "$temp_dir"
 
     backup_path "$install_directory"
@@ -112,6 +110,108 @@ install_nodejs() {
 
     curl --fail --silent --show-error --location --output-dir "${temp_dir}" -O "${binary_download_url}"
     tar --extract --gzip --file="${temp_dir}/node-${version}-${platform}.tar.gz" --strip-components=1 -C "$install_directory"
+
+    return 0
+}
+
+install_diff_so_fancy() {
+    local repository="so-fancy/diff-so-fancy"
+    local version="latest"
+    local binary_name="diff-so-fancy"
+    local release_api_url="https://api.github.com/repos/${repository}/releases/${version}"
+    local install_dir="$CUSTOM_USER_APPS_DIR/$binary_name"
+    local tag_name=""
+    local binary_download_url=""
+    local binary_download_url_cache_file="$SCRIPT_DIR/$binary_name.bin-url.cache"
+    local temp_file="$(mktemp)"
+    exclude_temp_path "$temp_file"
+
+    # Defines latest tag version and handle local cache.
+
+    if [[ -f "${binary_download_url_cache_file}" ]]; then
+        tag_name="$(head -n 1 "$binary_download_url_cache_file")"
+        binary_download_url="$(tail -n +2 "$binary_download_url_cache_file")"
+    fi
+
+    if [[ -z "$binary_download_url" ]]; then
+        if ! tag_name="$(
+            curl --fail --silent --show-error --location \
+                --header "Accept: application/vnd.github+json" "$release_api_url" |
+                jq -re '.tag_name'
+        )"; then
+            echo "Error installing diff-so-fancy. Unable to get the latest version from github api." >&2
+            return 1
+        fi
+
+        binary_download_url="https://github.com/${repository}/releases/download/${tag_name}/${binary_name}"
+    fi
+
+    # Download binary
+
+    curl --fail --location --silent "$binary_download_url" --output "$temp_file"
+
+    if [[ ! -f "$temp_file" ]]; then
+        printf "ERROR: diff-so-fancy: Downloaded binary is invalid: '%s'" "$temp_file"
+        return 1
+    fi
+
+    printf '%s\n%s\n' "$tag_name" "$binary_download_url" > "$binary_download_url_cache_file"
+
+    # Copy/install files.
+
+    backup_path "$LOCAL_BIN_DIR/$binary_name"
+    backup_path "$install_dir"
+    mkdir -p -- "$install_dir"
+
+    install -m 755 "${temp_file}" "$install_dir/$binary_name"
+    ln -sfn -- "$install_dir/$binary_name" "$LOCAL_BIN_DIR/$binary_name"
+
+    return 0
+}
+
+install_cosmic_configs() {
+    local source="${SCRIPT_DIR:-$HOME}/.config/cosmic"
+    local destination="${HOME:-}/.config/cosmic"
+
+    if [[ ! -d "$source" ]]; then
+        printf "Missing source directory: '%s'\n" "$source" >&2
+        return 1
+    fi
+
+    # Backup current cosmic configs
+    mkdir -p -- "$(dirname -- "$destination")"
+    if [[ -e "$destination" ]]; then
+        cp -rf -- "${destination}" "${destination}.$START_DATE_TIME.bkp"
+    fi
+
+    cp -af -- "$source"/. "$destination"/
+
+    return 0
+}
+
+main_import_catppuccin_os_theme() {
+    local FLAVOR="${1:-frappe}"
+    local ACCENT="${2:-lavender}"
+    local RON="${SCRIPT_DIR:-}/pop_os-cosmic-catppuccin/themes/cosmic-settings/catppuccin-${FLAVOR}-${ACCENT}+slightlyround.ron"
+
+    if [[ ! -f "$RON" ]]; then
+        echo "ERROR: Theme file not found: '${RON}'" >&2
+        return 1
+    fi
+
+    if [[ -z "${XDG_RUNTIME_DIR:-}" ]]; then
+        echo "ERROR: run inside a user graphical session (empty XDG_RUNTIME_DIR)." >&2
+        return 1
+    fi
+
+    if command_exists cosmic-settings && cosmic-settings appearance import --help >/dev/null 2>&1; then
+        cosmic-settings appearance import "${RON}" || return 1
+    else
+        echo "CLI sem suporte a 'appearance import'."
+        echo "Use Settings > Desktop > Appearance > Import theme > Select file:"
+        echo "$RON"
+        echo "Se o tema aparecer como card, clique nele para ativar."
+    fi
 
     return 0
 }
@@ -168,7 +268,7 @@ main_install() {
                 export YAZI_FLAVOR="$catppuccin_flavor"
                 export YAZI_FLAVOR_VARIANT="$catppuccin_variant"
             fi
-            
+
             parsed_command=$(expand_variables "$command")
 
             if ! eval "$parsed_command"; then
@@ -177,6 +277,9 @@ main_install() {
             fi
         done < <(jq -r ".custom_commands[]" <<< "$binary_object")
     done < <(jq -rc ".applications.binary.list[]" "$JSON_PARAMETERS_PATH")
+
+    # Installation of "diff-so-fancy" for git diff's.
+    install_diff_so_fancy
 
     # Docker installation.
     install_docker
@@ -213,10 +316,10 @@ main_flatpaks() {
     # The code below configures a work-around to fix it, once launchers in `~/.local/share/applications` have priority.
 
     # Google Chrome launcher (run as X11).
-    cp -f -- "$SCRIPT_DIR/.config/desktop-launchers/com.google.Chrome.desktop" "$HOME/.local/share/applications"
+    cp -f -- "$SCRIPT_DIR/desktop-launchers/com.google.Chrome.desktop" "$HOME/.local/share/applications"
 
     # VS Code launcher (run without gpu aceleration).
-    cp -f -- "$SCRIPT_DIR/.config/desktop-launchers/com.visualstudio.code.desktop" "$HOME/.local/share/applications"
+    cp -f -- "$SCRIPT_DIR/desktop-launchers/com.visualstudio.code.desktop" "$HOME/.local/share/applications"
 
     return 0
 }
@@ -225,6 +328,8 @@ main_configs() {
     while IFS= read -r dot_file; do
         install_config "$dot_file"
     done < <(jq -r ".dot_files[]" "$JSON_PARAMETERS_PATH")
+
+    install_cosmic_configs || echo "Error copying cosmic settings." >&2
 
     return 0
 }
@@ -286,9 +391,12 @@ main() {
     main_flatpaks
     main_fonts
 
+    # Applies Pop OS Catppuccin theme.
+    main_import_catppuccin_os_theme || echo "OS theme not applied." >&2
+
     # Finalize.
     echo "Finish!"
-    echo "Docker: use 'sbx login' e, se necessário, 'newgrp docker kvm' (ou faça logout/login)."
+    echo "Docker: verify if permissions are correct and, just in case, log in to docker sandboxes: 'sbx login'."
 }
 
 cleanup_temp_paths() {

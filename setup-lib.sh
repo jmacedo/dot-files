@@ -8,8 +8,12 @@ has_kvm() {
                 ;;
         esac
     done < /proc/modules
-    
+
     return 1
+}
+
+command_exists() {
+    command -v "$1" >/dev/null 2>&1
 }
 
 backup_path() {
@@ -85,7 +89,7 @@ install_config() {
     fi
 
     if [[ -d "$source" ]]; then
-        cp -rf -- "$source" "$destination"
+        cp -a -- "$source"/. "$destination"/
         return 0
     fi
 
@@ -138,6 +142,7 @@ install_bin_from_github() {
     local cached_pattern=""
     if [[ -f "$binary_download_url_cache_file" ]]; then
         cached_pattern="$(head -n 1 "$binary_download_url_cache_file")"
+
         if [[ "$cached_pattern" == "$filename_pattern" ]]; then
             binary_download_url="$(tail -n +2 "$binary_download_url_cache_file")"
         fi
@@ -164,7 +169,7 @@ install_bin_from_github() {
     mkdir -p -- "$install_dir"
 
     curl --fail --location "$binary_download_url" --output "$temp_file"
-    
+
     # Extract files.
     case "$binary_download_url" in
         *.zip)
@@ -184,7 +189,7 @@ install_bin_from_github() {
 
     binary_path="$(find "$extraction_dir" -type f -name "$binary_name" -print -quit)"
     if [[ -z "$binary_path" || ! -f "$binary_path" ]]; then # Validates the extracted binary.
-        printf 'Installation of '%s' failed.\nMissing '%s' binary in release asset: %s\n' "$binary_name" "$binary_download_url" >&2
+        printf "Installation of '%s' failed.\nMissing '%s' binary in release asset: %s\n" "$binary_name" "$binary_download_url" >&2
         return 1
     fi
 

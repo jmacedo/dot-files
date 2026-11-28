@@ -72,9 +72,9 @@
     - [CTRL+Alt+v]: Create a bottom panel (vertically)
     - [CTRL+Alt+q]: Close current panel
     - [CTRL+Alt+[Arrows]]: Navigate between panels (change focus)
-    - [CTRL+Alt+Shift+[Arrows]]: Move panels
-    - [CTRL+Alt+[h|l]]: Resize panel horizontally
-    - [CTRL+Alt+[j|k]]: Resize panel vertically
+    - [CTRL+Shift+Alt+[Arrows]]: Move panels
+    - [CTRL+Shift+Alt+[h|l]]: Resize panel horizontally
+    - [CTRL+Shift+Alt+[j|k]]: Resize panel vertically
 
 ## IDE: NeoVim
 - Settings:

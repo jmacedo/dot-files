@@ -11,7 +11,7 @@ gui:
   expandFocusedSidePanel: true
   expandedSidePanelWeight: 3
   shrinkSidePanelsToContent: true
-  colorTheme: true
+  colorTheme: "default"
   showRandomTip: false
   nerdFontsVersion: "3"
 

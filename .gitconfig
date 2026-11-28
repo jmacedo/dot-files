@@ -25,9 +25,11 @@
 	st = status
 	br = branch
 	ch = checkout
-	changes = log --no-merges --pretty=format:\"%h %Cgreen%s%Creset %cr by %cn\" --name-status
+	changes = log --no-merges --pretty=format:%h %Cgreen%s%Creset %cr by %cn --name-status
 [push]
 	default = current
+[core]
+	pager = diff-so-fancy | less --tabs=4 -RFX
 [color "diff-highlight"]
 	oldNormal = red bold
 	oldHighlight = red bold 52

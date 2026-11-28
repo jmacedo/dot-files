@@ -1,0 +1,44 @@
+[org/gnome/gedit/preferences/editor]
+wrap-last-split-mode='word'
+display-right-margin=true
+right-margin-position=120
+tabs-size=4
+insert-spaces=true
+use-default-font=false
+editor-font='SauceCodePro Nerd Font Mono 12'
+style-scheme-for-dark-theme-variant='oblivion'
+
+[org/gnome/gedit/preferences/ui]
+statusbar-visible=true
+theme-variant='dark'
+
+[org/gnome/gedit/plugins]
+active-plugins=['wordcompletion', 'textsize', 'spell', 'sort', 'smartspaces', 'quickhighlight', 'filebrowser', 'codecomment']
+
+[org/gnome/gedit/plugins/wordcompletion]
+minimum-word-size=2
+
+[org/gnome/gedit/state/window]
+width=948
+height=463
+maximized=false
+side-panel-active-page='GeditWindowDocumentsPanel'
+side-panel-size=200
+bottom-panel-size=140
+
+[org/gtk/settings/file-chooser]
+window-position=(20, 20)
+window-size=(1150, 601)
+date-format='regular'
+location-mode='path-bar'
+show-hidden=false
+show-size-column=true
+show-type-column=true
+sidebar-width=160
+sort-column='name'
+sort-directories-first=true
+sort-order='ascending'
+type-format='category'
+
+[org/gnome/gedit/state/file-chooser]
+open-recent=false

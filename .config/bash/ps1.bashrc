@@ -29,9 +29,8 @@ __ps1_get_os_icon() {
             fi
 
             if [[ -r /etc/os-release ]]; then
-                # shellcheck disable=SC1091
-                source /etc/os-release
-                os_id=${ID,,}
+                os_id="$(. /etc/os-release 2>/dev/null; printf '%s' "${ID:-}")"
+                os_id=${os_id,,}
             fi
             ;;
         *)
@@ -295,8 +294,22 @@ __ps1_prompt_command() {
     builtin history -n
 }
 
-# TODO: I have to make some validations here.
-source "$HOME/.config/bash/themes/$THEME_CURRENT.theme.bashrc"
+if [[ -r "$HOME/.config/bash/themes/${THEME_CURRENT:-}.theme.bashrc" ]]; then
+    source "$HOME/.config/bash/themes/${THEME_CURRENT:-}.theme.bashrc"
+else
+    printf 'ps1: missing theme "%s" in %s; applying some fallback.\n' \
+        "${THEME_CURRENT:-<vazio>}" "$HOME/.config/bash/themes" >&2
+
+    # Minimal fallback: grants 3 RGB components for __ps1_sty_color().
+    THEME_COLOR1_RGB=(231 130 132)
+    THEME_COLOR2_RGB=(166 209 137)
+    THEME_COLOR4_RGB=(140 170 238)
+    THEME_COLOR8_RGB=(98 104 128)
+    THEME_COLOR9_RGB=(231 130 132)
+    THEME_COLOR11_RGB=(229 200 144)
+    THEME_ACTIVE_TAB_BACKGROUND_RGB=(202 158 230)
+fi
+
 CUSTOM_USER_PS1="\u@\h - \w"
 PROMPT_COMMAND="__ps1_prompt_command"
 PS1=$CUSTOM_USER_PS1
