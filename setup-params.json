@@ -4,7 +4,8 @@
         "list": [
             "Dev",
             "Temp",
-            ".docker"
+            "LLM_Workspaces",
+            "LLM_Workspaces/opencode"
         ]
     },
     "dot_files": [
@@ -14,6 +15,7 @@
         ".config/fzf",
         ".config/lazygit",
         ".config/superfile",
+        ".config/opencode",
         ".bashrc",
         ".gitconfig",
         ".gitconfig.local.example",
