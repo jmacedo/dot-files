@@ -1,0 +1,20 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "model": "opencode/big-pickle",
+  "default_agent": "plan",
+  "update": "notify",
+  "permissions": [
+    { "action": "shell", "resource": "*", "effect": "ask" },
+    { "action": "shell", "resource": "git status *", "effect": "allow" },
+    { "action": "shell", "resource": "git diff *", "effect": "allow" },
+    { "action": "shell", "resource": "git log *", "effect": "allow" },
+    { "action": "shell", "resource": "ls *", "effect": "allow" }
+  ],
+  "formatter": true,
+  "watcher": {
+    "ignore": ["dist/**", "build/**", "coverage/**", ".git/**"]
+  },
+  "compaction": {
+    "auto": true
+  }
+}

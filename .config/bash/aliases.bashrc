@@ -2,9 +2,7 @@ alias ..="cd .."
 alias grep="grep --color=auto"
 alias egrep="egrep --color=auto"
 alias eza='eza --oneline --long --icons=always --color=always --hyperlink=always --absolute=off --group-directories-first --git-ignore --show-symlinks --smart-group --header --grid --mounts --modified --extended --git --git-repos-no-status --time-style="+%d/%m/%Y [%H:%M]"'
-
-# Study and customize some aliases with specific llm model, etc.
-alias ai="sbx run opencode"
+alias ai="sbx env run"
 
 function __ls_validate_param() {
     case "${1:-}" in
@@ -79,6 +77,7 @@ function ll() {
         extra_params_ll="${extra_params_ll:-} ${3:-}"
     fi
 
+    printf '\033[H\033[2J' # Clear
     eza --oneline --long --icons=always --color=always --hyperlink=always --absolute=off --group-directories-first --git-ignore --show-symlinks --smart-group --header --grid --mounts --modified --extended --git --git-repos-no-status --time-style="+%d/%m/%Y [%H:%M]" $extra_params_ll
 
     return 0

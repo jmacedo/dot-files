@@ -331,6 +331,9 @@ main_configs() {
 
     install_cosmic_configs || echo "Error copying cosmic settings." >&2
 
+    backup_path "$HOME/.sbxenv.yaml"
+    install -m 644 "$SCRIPT_DIR/docker/.sbxenv.yaml.local" "$HOME/.sbxenv.yaml"
+
     return 0
 }
 

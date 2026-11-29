@@ -1,0 +1,33 @@
+schemaVersion: "1"
+agent: opencode
+workspace: ${{ env.projectDir }}/LLM_Workspaces/opencode
+sandboxOptions:
+  template: docker.io/sbx/opencode-image:latest
+  cpus: 4
+  memory: 8g
+  pullPolicy: missing
+env:
+  rememberHostCommands: true
+additionalWorkspaces:
+  - path: ${{ env.fileDir }}/Temp
+    target: /home/agent/home_temp
+    readOnly: false
+  - path: ${{ env.fileDir }}/Dev
+    target: /home/agent/dev
+    readOnly: false
+lifecycle:
+  initialize:
+    - name: Sync opencode.json in workspace root directory.
+      command: |
+        if sbx inspect "$SBX_SANDBOX_NAME" >/dev/null 2>&1; then
+          sbx cp "${{ env.fileDir }}/.config/opencode/opencode.json" "$SBX_SANDBOX_NAME:$SBX_WORKSPACE/opencode.json"
+        fi
+  postCreate:
+    - name: Copiar cli.json do opencode
+      command: sbx cp "${{ env.fileDir }}/.config/opencode/cli.json" "$SBX_SANDBOX_NAME:/home/agent/.config/opencode/cli.json"
+    - name: Copy opencode.json to workspace root directory.
+      command: sbx cp "${{ env.fileDir }}/.config/opencode/opencode.json" "$SBX_SANDBOX_NAME:$SBX_WORKSPACE/opencode.json"
+    - name: Create a link to personal home Temp folder inside sbx workspace.
+      command: sbx exec "$SBX_SANDBOX_NAME" ln -sfn /home/agent/home_temp "$SBX_WORKSPACE/temp"
+    - name: Create a link to Dev folder inside sbx workspace.
+      command: sbx exec "$SBX_SANDBOX_NAME" ln -sfn /home/agent/dev "$SBX_WORKSPACE/dev"
