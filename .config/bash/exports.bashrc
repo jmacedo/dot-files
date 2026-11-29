@@ -12,6 +12,8 @@ export THEME_CURRENT="catppuccin-frappe"
 
 # Zoxide
 export _ZO_DATA_DIR="$XDG_DATA_HOME/zoxide"
+export ZO_ECHO="1"
+export PATH="$HOME/Apps/zoxide:$PATH'"
 
 # Fzf theme
 export FZF_THEME="catppuccin-frappe"
