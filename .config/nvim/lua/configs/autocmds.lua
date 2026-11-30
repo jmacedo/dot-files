@@ -44,3 +44,10 @@ vim.api.nvim_create_autocmd("User", {
 --    vim.o.clipboard = "unnamed,unnamedplus"
 --  end,
 --})
+
+vim.api.nvim_create_autocmd("FileType", {
+    pattern = { "php", "javascript", "html", "css", "sh", "python", "lua", "c", "cpp", "rust", "go", "java", "kotlin", "json", "yaml", "yml", "toml", "dosini", "ini" },
+    callback = function()
+        vim.o.foldlevelstart = 0 -- Default closed
+    end,
+})

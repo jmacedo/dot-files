@@ -1,94 +1,92 @@
-alias ..="cd .."
-alias grep="grep --color=auto"
-alias egrep="egrep --color=auto"
-alias eza='eza --oneline --long --icons=always --color=always --hyperlink=always --absolute=off --group-directories-first --git-ignore --show-symlinks --smart-group --header --grid --mounts --modified --extended --git --git-repos-no-status --time-style="+%d/%m/%Y [%H:%M]"'
-alias ai="sbx env run"
+function cd() {
+    local status=0
 
-function __ls_validate_param() {
-    case "${1:-}" in
-        all)
-            extra_params="$extra_params -A"
-            ;;
-        size)
-            extra_params="$extra_params -S"
-            ;;
-        invert)
-            extra_params="$extra_params -r"
-            ;;
-        *)
-            extra_params="$extra_params ${1:-}"
-            ;;
-    esac
+    (($#)) || set -- "${HOME:-/}"
 
-    return 0
-}
+    if command -v z >/dev/null 2>&1; then
+        z "$@"
+    else
+        builtin cd "$@"
+    fi
 
-function __ll_validate_param() {
-    case "${1:-}" in
-        all)
-            extra_params_ll="${extra_params_ll:-} --all"
-            ;;
-        size)
-            extra_params_ll="${extra_params_ll:-} --total-size"
-            ;;
-        invert)
-            extra_params_ll="${extra_params_ll:-} --reverse"
-            ;;
-        *)
-            extra_params_ll="${extra_params_ll:-} ${1:-}"
-            ;;
-    esac
+    status=$?
 
-    return 0
+    if (( $status == 0 )) && [[ -t 1 ]]; then
+        printf '\033[H\033[2J\033[H' # Clear
+
+        if command -v ll >/dev/null 2>&1; then
+            ll
+        else
+            command ls
+        fi
+    fi
+    
+    return "$status"
 }
 
 function ls() {
-    local extra_params=""
-
-    if [[ -n "${1:-}" ]]; then
-        __ls_validate_param "${1:-}"
+    if [[ -t 1 && $- == *i* && -z ${LL_NO_CLEAR:-} ]]; then
+        printf '\033[H\033[2J\033[H'
     fi
 
-    if [[ -n "${2:-}" ]]; then
-        __ls_validate_param "${2:-}"
-    fi
+    local -a opts=(
+        -B -l -h --color=auto --time=mtime
+        '--time-style=+%d/%m/%Y %H:%M'
+        --file-type --group-directories-first --hyperlink=auto
+        --quoting-style=shell-escape -p --classify
+    )
+    local arg flag
 
-    if [[ -n "${3:-}" ]]; then
-        extra_params="$extra_params ${3:-}"
-    fi
+    for arg in "$@"; do
+        case $arg in
+            all|-A) flag=-A ;;
+            size|-S) flag=-S ;;
+            invert|-r) flag=-r ;;
+            *) flag=$arg ;;
+        esac
 
-    command -p ls -Blh --color=auto --time=mtime --time-style="+%d/%m/%Y %H:%M" --file-type --group-directories-first --hyperlink=auto --quoting-style=shell-escape -p --classify $extra_params
+        opts+=("$flag")
+    done
 
-    return 0
+    command -p ls "${opts[@]}"
 }
 
 function ll() {
-    local extra_params_ll=""
-
-    if [[ -n "${1:-}" ]]; then
-        __ll_validate_param "${1:-}"
+    if [[ -t 1 && $- == *i* && -z ${LL_NO_CLEAR:-} ]]; then
+        printf '\033[H\033[2J\033[H'
     fi
 
-    if [[ -n "${2:-}" ]]; then
-        __ll_validate_param "${2:-}"
+    local -a opts=(
+        --oneline --long --icons=always --color=always --hyperlink=always
+        --absolute=off --group-directories-first --git-ignore
+        --show-symlinks --smart-group --header --grid --mounts
+        --modified --extended --git --git-repos-no-status
+        '--time-style=+%d/%m/%Y [%H:%M]'
+    )
+    local arg flag
+    local status=0
+
+    for arg in "$@"; do
+        case $arg in
+            all|--all) flag=--all ;;
+            size|--total-size) flag=--total-size ;;
+            invert|--reverse) flag=--reverse ;;
+            *) flag=$arg ;;
+        esac
+
+        opts+=("$flag")
+    done
+    
+    if command -v eza >/dev/null 2>&1; then
+        eza "${opts[@]}" || status=$?
+    else
+        ls || status=$?
     fi
 
-    if [[ -n "${3:-}" ]]; then
-        extra_params_ll="${extra_params_ll:-} ${3:-}"
-    fi
-
-    printf '\033[H\033[2J' # Clear
-    eza --oneline --long --icons=always --color=always --hyperlink=always --absolute=off --group-directories-first --git-ignore --show-symlinks --smart-group --header --grid --mounts --modified --extended --git --git-repos-no-status --time-style="+%d/%m/%Y [%H:%M]" $extra_params_ll
-
-    return 0
+    return "$status"
 }
 
-function cd() {
-    local path="${1:-"${HOME:-'/'}"}"
-
-    printf '\033[H\033[2J' # Clear
-    builtin cd "${path:-}"
-    ll
-
-    return 0
-}
+alias ..="cd .."
+alias grep="grep --color=auto"
+alias egrep="egrep --color=auto"
+alias ai="sbx env run --force"

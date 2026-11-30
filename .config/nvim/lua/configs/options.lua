@@ -49,9 +49,9 @@ vim.o.foldenable = true
 vim.o.foldmethod = "expr"
 vim.o.foldexpr = "vim.treesitter.foldexpr()"
 vim.o.foldtext = "vim.treesitter.foldtext()"
-vim.o.foldopen = "all"
-vim.o.foldclose = "all"
-vim.o.foldlevelstart = 0 -- Fechados por padrão
+vim.o.foldopen = "jump,search,undo"
+vim.o.foldclose = ""
+vim.o.foldlevelstart = 99 -- Default opened
 vim.o.foldcolumn = "1"
 
 -- Mouse

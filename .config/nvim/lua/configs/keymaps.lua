@@ -71,11 +71,11 @@ for _, motion in ipairs(selection_motions) do
     vim.keymap.set("v", key, move, { desc = "Extend visual selection: " .. key })
 end
 
--- Toggle folding - Leader + z (lowercase)
+-- Toggle folding - <leader>z
 vim.keymap.set("n", "<leader>z", "za", { desc = "Toggle folding" })
 
--- Toggle all foldings - Leader + Z (uppercase)
-vim.keymap.set("n", "<leader>Z", function()
+-- Toggle all foldings - <leader>za
+vim.keymap.set("n", "<leader>za", function()
     if vim.wo.foldlevel > 0 then
         vim.cmd("normal! zM")
     else
