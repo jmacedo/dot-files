@@ -2,3 +2,8 @@
 **/*-old.*
 *-old/
 *.bin-url.cache
+**/id_ed25519*
+**/id_rsa*
+**/*.pem
+!**/id_ed25519*.pub
+!**/id_rsa*.pub
