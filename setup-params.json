@@ -16,6 +16,7 @@
         ".config/lazygit",
         ".config/superfile",
         ".config/opencode",
+        ".ssh",
         ".bashrc",
         ".gitconfig",
         ".gitconfig.local.example",
