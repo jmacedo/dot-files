@@ -12,21 +12,20 @@ vim.keymap.set("n", "<leader>eo", ":Neotree<CR>", { desc = "Open neotree visuali
 vim.keymap.set("n", "<leader>ec", ":Neotree close<CR>", { desc = "Close neotree visualization." })
 vim.keymap.set({"n", "i"}, "<C-e>", ":Neotree toggle<CR>", { desc = "Toggle neotree visualization." })
 
--- Save - CTRL + S
+-- Save: CTRL+s or CTRL+SHIFT+s (quit)
 vim.keymap.set({ "n", "i" }, "<C-s>", "<Esc>:w<CR>", { desc = "Save document." })
 vim.keymap.set({ "n", "i" }, "<C-S-s>", "<Esc>:wq<CR>", { desc = "Save document and quit." })
 
--- Close - CTRL + W
-vim.keymap.set({"n", "i"}, "<C-w>", "<Esc>:q<CR>", { desc = "Close document." })
-vim.keymap.set({"n", "i"}, "<C-S-W>", "<Esc>:q!<CR>", { desc = "Force close document without saving changes." })
+-- Close: CTRL+SHIFT+q
+vim.keymap.set({"n", "i"}, "<C-S>q", "<Esc>:q<CR>", { desc = "Close document." })
 
--- Select all - CTRL + A
+-- Selection: all: CTRL+a
 vim.keymap.set("n", "<C-a>", "ggVG", { desc = "Select all text." })
 
--- Select word - CTRL + P
+-- Selection: word: CTRL+P
 vim.keymap.set("n", "<C-p>", "viw", { desc = "Select the word under cursor." })
 
--- Select context - CTRL + SHIFT + A
+-- Selection: context: CTRL+SHIFT+a
 vim.keymap.set({"n", "i"}, "<C-S-a>", function()
     -- Requires tree-sitter.
     local node = vim.treesitter.get_node()
@@ -51,7 +50,8 @@ vim.keymap.set({"n", "i"}, "<C-S-a>", function()
     })
 end, { desc = "Select syntatic context." })
 
--- Seleção com SHIFT / SHIFT+CTRL (normal + visual).
+-- Selection: Motions: SHIFT|SHIFT+CTRL (normal + visual).
+--[[
 local selection_motions = {
     { "<S-Left>", "<Left>" },
     { "<S-Right>", "<Right>" },
@@ -70,11 +70,12 @@ for _, motion in ipairs(selection_motions) do
     vim.keymap.set("n", key, "v" .. move, { desc = "Start visual selection: " .. key })
     vim.keymap.set("v", key, move, { desc = "Extend visual selection: " .. key })
 end
+--]]
 
--- Toggle folding - <leader>z
+-- Folding: Toggle: <leader>z
 vim.keymap.set("n", "<leader>z", "za", { desc = "Toggle folding" })
 
--- Toggle all foldings - <leader>za
+-- Folding: Toggle all: <leader>za
 vim.keymap.set("n", "<leader>za", function()
     if vim.wo.foldlevel > 0 then
         vim.cmd("normal! zM")
@@ -83,22 +84,31 @@ vim.keymap.set("n", "<leader>za", function()
     end
 end, { desc = "Toggle all foldings." })
 
--- Abas (tabs)
+-- Tabs
 vim.keymap.set("n", "<leader>tn", "<cmd>TablineNew<CR>", { desc = "New tab" })
 vim.keymap.set("n", "<leader>tq", "<cmd>TablineClose<CR>", { desc = "Close tab" })
 vim.keymap.set("n", "<leader>tr", "<cmd>TablineRename<CR>", { desc = "Rename tab" })
 
--- Navegação (kitty → nvim): CTRL + PageUp/PageDown.
+-- Tabs: Navigation: CTRL+PageUp/PageDown.
 vim.keymap.set("n", "<C-PageUp>", "<cmd>TablinePrevious<CR>", { desc = "Previous tab" })
 vim.keymap.set("n", "<C-PageDown>", "<cmd>TablineNext<CR>", { desc = "Next tab" })
 
--- Movimentação: CTRL + SHIFT + CMD + PageUp/PageDown.
-vim.keymap.set("n", "<C-D-S-PageUp>", "<cmd>TablineMoveBackward<CR>", { desc = "Move tab backward" })
-vim.keymap.set("n", "<C-D-S-PageDown>", "<cmd>TablineMoveForward<CR>", { desc = "Move tab forward" })
+-- Tabs: Moving: CTRL+SHIFT+PageUp/PageDown.
+vim.keymap.set("n", "<C-S-PageUp>", "<cmd>TablineMoveBackward<CR>", { desc = "Move tab backward" })
+vim.keymap.set("n", "<C-S-PageDown>", "<cmd>TablineMoveForward<CR>", { desc = "Move tab forward" })
 
--- Seleção direta: CTRL + CMD + [1-9] ou <leader>t[1-9].
+-- Tabs: Direct selection: CTRL+[1-9] or <leader>t[1-9].
 for i = 1, 9 do
     local desc = "Go to tab " .. i
-    vim.keymap.set("n", "<C-D-" .. i .. ">", "<cmd>TablineSelect " .. i .. "<CR>", { desc = desc })
+    vim.keymap.set("n", "<C-" .. i .. ">", "<cmd>TablineSelect " .. i .. "<CR>", { desc = desc })
     vim.keymap.set("n", "<leader>t" .. i, "<cmd>TablineSelect " .. i .. "<CR>", { desc = desc })
 end
+
+-- Windows: Navigation: CTRL+CMD+[Arrows]
+vim.keymap.set('n', '<C-S>e', '<C-w>l', { noremap = true, silent = true, desc = 'Right window' })
+--[[
+vim.keymap.set('n', '<C-D-Left>', '<C-w>h', { noremap = true, silent = true, desc = 'Left window' })
+vim.keymap.set('n', '<C-D-Down>', '<C-w>j', { noremap = true, silent = true, desc = 'Bottom window' })
+vim.keymap.set('n', '<C-D-Up>', '<C-w>k', { noremap = true, silent = true, desc = 'Up window' })
+vim.keymap.set('n', '<C-D-Right>', '<C-w>l', { noremap = true, silent = true, desc = 'Right window' })
+--]]

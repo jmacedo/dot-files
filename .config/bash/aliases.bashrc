@@ -20,7 +20,7 @@ function cd() {
             command ls
         fi
     fi
-    
+
     return "$status"
 }
 
@@ -65,18 +65,37 @@ function ll() {
     )
     local arg flag
     local status=0
+    local target_dir=""
 
     for arg in "$@"; do
         case $arg in
             all|--all) flag=--all ;;
             size|--total-size) flag=--total-size ;;
             invert|--reverse) flag=--reverse ;;
-            *) flag=$arg ;;
+            *)
+                if [[ -d "$arg" ]]; then
+                    target_dir="$arg"
+                else
+                    flag=$arg
+                fi
+                ;;
         esac
 
         opts+=("$flag")
     done
-    
+
+    if [[ -z "$target_dir" ]]; then
+        target_dir="."
+    fi
+
+    if [[ -d "$target_dir" ]]; then
+        if [[ -e "$target_dir/.ll_dotfiles" ]]; then
+            opts+=("--all")
+        fi
+
+        opts+=("$target_dir")
+    fi
+
     if command -v eza >/dev/null 2>&1; then
         eza "${opts[@]}" || status=$?
     else

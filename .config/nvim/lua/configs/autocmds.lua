@@ -1,3 +1,22 @@
+-- Read file.bashrc as file.sh.
+local function bash_dotfile()
+    return "sh", function(bufnr)
+        vim.b[bufnr].is_bash = 1
+    end
+end
+
+vim.filetype.add({
+    filename = {
+        [".bashrc"] = bash_dotfile,
+        [".bash_profile"] = bash_dotfile,
+        [".bash_aliases"] = bash_dotfile,
+        [".bash_logout"] = bash_dotfile,
+    },
+    pattern = {
+        [".*%.bashrc"] = bash_dotfile,
+    },
+})
+
 -- Highlight when yanking (copying) text.
 vim.api.nvim_create_autocmd("TextYankPost", {
   desc = "Highlight when yanking (copying) text.",

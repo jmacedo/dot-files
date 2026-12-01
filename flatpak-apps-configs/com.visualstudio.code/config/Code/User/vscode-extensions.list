@@ -1,0 +1,14 @@
+# Language server: kitty.conf
+atoolz.kitty-vscode-toolkit
+# Language server: Lua
+sumneko.lua
+# Language server: Bash
+mads-hartmann.bash-ide-vscode
+# Markdown: Editing patterns
+davidanson.vscode-markdownlint
+# Markdown: Viewing
+shd101wyy.markdown-preview-enhanced
+# Catppuccin: Colors
+catppuccin.catppuccin-vsc
+# Catppuccin: Icons
+catppuccin.catppuccin-vsc-icons

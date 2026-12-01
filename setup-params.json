@@ -16,11 +16,11 @@
         ".config/lazygit",
         ".config/superfile",
         ".config/opencode",
+        ".config/btop",
         ".ssh",
         ".bashrc",
         ".gitconfig",
         ".gitconfig.local.example",
-        ".gitignore",
         ".hidden"
     ],
     "applications": {
@@ -97,7 +97,7 @@
                     "bin_name": "tree-sitter",
                     "strip_components": 0,
                     "custom_commands": []
-                },                
+                },
                 { "repo": "sxyazi/yazi",
                     "version": "latest",
                     "bin_name": "yazi",
@@ -109,7 +109,7 @@
                     "custom_commands": [
                         "install_config '.config/yazi' && rm -f -- '@@HOME@@/.config/yazi/theme.toml' && ln -s -- '@@HOME@@/.config/yazi/themes/catppuccin/@@YAZI_FLAVOR@@/catppuccin-@@YAZI_FLAVOR@@-@@YAZI_FLAVOR_VARIANT@@.toml' '@@HOME@@/.config/yazi/theme.toml'"
                     ]
-                },                
+                },
                 { "repo": "kovidgoyal/kitty",
                     "version": "latest",
                     "bin_name": "kitty",
@@ -125,6 +125,89 @@
                     "bin_name": "eza",
                     "strip_components": 0,
                     "custom_commands": []
+                },
+                {
+                    "repo": "aristocratos/btop",
+                    "version": "latest",
+                    "bin_name": "btop",
+                    "strip_components": 1,
+                    "custom_commands": []
+                }
+            ]
+        },
+        "webapps": {
+            "list": [
+                {
+                    "name": "WhatsApp",
+                    "url": "https://web.whatsapp.com/",
+                    "icon": "https://icon-icons.com/raw/png/16509?size=96"
+                },
+                {
+                    "name": "TickTick",
+                    "url": "https://ticktick.com/webapp/#g/6ad916ec3e58951d1f321b71/tasks",
+                    "icon": "https://img.icons8.com/fluency/96/tick-tick.png",
+                },
+                {
+                    "name": "Xmind",
+                    "url": "https://app.xmind.com/home/my-works",
+                    "icon": "https://img.icons8.com/doodle/96/xmind.png"
+                },
+                {
+                    "name": "Dynalist",
+                    "url": "https://dynalist.io/",
+                    "icon": "https://img.icons8.com/color/96/dynalist.png"
+                },
+                {
+                    "name": "Proton Mail",
+                    "url": "https://mail.proton.me/u/1/inbox#category=primary",
+                    "icon": "https://img.icons8.com/color/96/protonmail-2.png",
+                },
+                {
+                    "name": "Gmail",
+                    "url": "https://mail.google.com/mail/u/0/#inbox",
+                    "icon": "https://img.icons8.com/color/96/gmail-new.png"
+                },
+                {
+                    "name": "Google Drive",
+                    "url": "https://drive.google.com/drive/u/0/my-drive",
+                    "icon": "https://img.icons8.com/color/96/google-drive--v1.png"
+                },
+                {
+                    "name": "Google Calendar",
+                    "url": "https://calendar.google.com/calendar/",
+                    "icon": "https://img.icons8.com/color/96/google-calendar--v2.png"
+                },
+                {
+                    "name": "Google Contacts",
+                    "url": "https://contacts.google.com/",
+                    "icon": "https://img.icons8.com/color/96/google-contacts.png"
+                },
+                {
+                    "name": "Google Translate",
+                    "url": "https://translate.google.com/",
+                    "icon": "https://img.icons8.com/color/96/google-translate.png"
+                },
+                {
+                    "name": "Google Keep",
+                    "url": "https://keep.google.com/",
+                    "icon": "https://img.icons8.com/color/96/google-keep.png"
+                },
+                {
+                    "name": "Youtube Music",
+                    "url": "https://music.youtube.com/",
+                    "icon": "https://img.icons8.com/color/96/youtube-play.png"
+                },
+                {
+                    "name": "LoFi:Youtube.com",
+                    "desc": "Playlists para ouvir em background.",
+                    "url": "https://www.youtube.com/watch?v=FDUk0Kcte9A&list=PLBntG21PGx5U&pp=iAQB8AUB",
+                    "icon": "https://img.icons8.com/color/96/youtube-play.png"
+                },
+                {
+                    "name": "Watching:Youtube.com",
+                    "desc": "Playlist de vídeos assistindo no momento.",
+                    "url": "https://www.youtube.com/watch?v=Ou8gcPlzY_E&list=PLYB3HgCvLuuY&pp=iAQBsAgC",
+                    "icon": "https://img.icons8.com/color/96/youtube-play.png"
                 }
             ]
         }

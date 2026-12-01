@@ -20,7 +20,7 @@ install_docker() {
     local gpg_temp=""
 
     apt_source_temp="$(mktemp)" || return 1
-    exclude_temp_path "$apt_source_temp"
+    exclude_temp_path "$apt_'source_temp"
 
     gpg_temp="$(mktemp)" || return 1
     exclude_temp_path "$gpg_temp"
@@ -291,7 +291,17 @@ main_install() {
 }
 
 main_flatpaks() {
-    flatpak remote-add --user --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
+    local SCRIPT_FLATKPAK_CONFIGS_FOLDER="$SCRIPT_DIR/flatpak-apps-configs"
+    local HOME_FLATPAK_CONFIGS_FOLDER="${HOME}/.var/app"
+    local VSCODE="com.visualstudio.code"
+    local CHROME="com.google.Chrome"
+    local GEDIT="org.gnome.gedit"
+    local FLATHUB_REPO="https://flathub.org/repo/flathub.flatpakrepo"
+    local VSCODE_EXTENSIONS_LIST_FILE="config/Code/User/vscode-extensions.list"
+    local HOME_SHARE_APPLICATIONS="${HOME}/.local/share/applications"
+
+    mkdir -p -- "$HOME_FLATPAK_CONFIGS_FOLDER"
+    flatpak remote-add --user --if-not-exists flathub "$FLATHUB_REPO"
 
     while IFS= read -r flatpak_object; do
         local package_name="$(jq -r ".package_name" <<< "$flatpak_object")"
@@ -314,12 +324,23 @@ main_flatpaks() {
     # TODO: Verify if this is a "VM situation", or a real PopOS issue (including new 26.04 update).
     # On PopOS 24.04, some flatpak apps bugged to launch.
     # The code below configures a work-around to fix it, once launchers in `~/.local/share/applications` have priority.
-
     # Google Chrome launcher (run as X11).
-    cp -f -- "$SCRIPT_DIR/desktop-launchers/com.google.Chrome.desktop" "$HOME/.local/share/applications"
-
+    cp -f -- "${SCRIPT_DIR}/desktop-launchers/${CHROME}.desktop" "$HOME_SHARE_APPLICATIONS"
     # VS Code launcher (run without gpu aceleration).
-    cp -f -- "$SCRIPT_DIR/desktop-launchers/com.visualstudio.code.desktop" "$HOME/.local/share/applications"
+    cp -f -- "${SCRIPT_DIR}/desktop-launchers/${VSCODE}.desktop" "$HOME_SHARE_APPLICATIONS"
+
+    # Per app config:
+
+    # VS Code
+    cp -rf "${SCRIPT_FLATKPAK_CONFIGS_FOLDER}/${VSCODE}" "$HOME_FLATPAK_CONFIGS_FOLDER"
+    # Gedit
+    cp -rf "${SCRIPT_FLATKPAK_CONFIGS_FOLDER}/${GEDIT}" "$HOME_FLATPAK_CONFIGS_FOLDER"
+
+    # VSCode extensions:
+    while IFS= read -r vscode_extension || [ -n "$vscode_extension" ]; do
+        [[ -z "$vscode_extension" || "$vscode_extension" == \#* ]] && continue
+        flatpak run --env=NODE_NO_WARNINGS=1 --user "${VSCODE}" --install-extension "$vscode_extension" --force
+    done < "${SCRIPT_FLATKPAK_CONFIGS_FOLDER}/${VSCODE}/${VSCODE_EXTENSIONS_LIST_FILE}"
 
     return 0
 }
@@ -355,6 +376,7 @@ main_fonts() {
 
 main() {
     sudo apt update -y
+
     sudo apt upgrade -y
     sudo apt autoremove -y
     sudo apt autoclean
@@ -378,6 +400,7 @@ main() {
     # Home folders structure.
     mkdir -p -- "$LOCAL_BIN_DIR" \
         "$CUSTOM_USER_APPS_DIR" \
+
         "$HOME/.local/share/flatpak" \
         "$HOME/.local/share/applications" \
         "$HOME/.local/share/zoxide"

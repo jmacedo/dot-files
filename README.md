@@ -1,10 +1,20 @@
 # dot-files
 
 Personal desktop setup for Debian-based `x86_64` Linux systems.
+
 - Review the package list and versions inside `setup.sh`.
 - The setup makes timestamped backups (`.<timestamp>.bkp`) of every managed destination it replaces.
 
 ## Maintainer notes
+
+### Next session tip
+
+- How to load my private github ssh key in a fresh OS installation? The public key comes from github and private key from local personal storage. It is secure to implement some "ssh add" script in repo?
+- Criar AGENTS.md na raiz do workspace da AI e na raiz dos projetos.
+- Criar skills/commands/...? para automatizar alguns comportamentos, como por exemplo: dentro do projeto X, rodar um /start faz o agente ler o README.md:Next session tip e interagir comigo.
+- Como fazer o nvim entender *.bashrc como um arquivo sh?
+
+### Roadmap
 
 - Roadmap 1.0:
   - [x] Configure spaces between ps1 blocks.
