@@ -333,7 +333,6 @@ main_flatpaks() {
     local CHROME="com.google.Chrome"
     local GEDIT="org.gnome.gedit"
     local FLATHUB_REPO="https://flathub.org/repo/flathub.flatpakrepo"
-    local VSCODE_EXTENSIONS_LIST_FILE="config/Code/User/vscode-extensions.list"
     local HOME_SHARE_APPLICATIONS="${HOME}/.local/share/applications"
     local -a flatpak_list=() custom_commands=()
     local flatpak_object="" package_name="" command="" parsed_command=""
@@ -380,12 +379,6 @@ main_flatpaks() {
     cp -rf "${SCRIPT_FLATKPAK_CONFIGS_FOLDER}/${VSCODE}" "$HOME_FLATPAK_CONFIGS_FOLDER"
     # Gedit
     cp -rf "${SCRIPT_FLATKPAK_CONFIGS_FOLDER}/${GEDIT}" "$HOME_FLATPAK_CONFIGS_FOLDER"
-
-    # VSCode extensions:
-    while IFS= read -r vscode_extension || [ -n "$vscode_extension" ]; do
-        [[ -z "$vscode_extension" || "$vscode_extension" == \#* ]] && continue
-        flatpak run --env=NODE_NO_WARNINGS=1 --user "${VSCODE}" --install-extension "$vscode_extension" --force
-    done < "${SCRIPT_FLATKPAK_CONFIGS_FOLDER}/${VSCODE}/${VSCODE_EXTENSIONS_LIST_FILE}"
 
     return 0
 }

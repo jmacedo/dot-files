@@ -52,7 +52,17 @@
                 { "package_name": "com.dropbox.Client", "custom_commands": [] },
                 { "package_name": "com.google.Chrome", "custom_commands": [] },
                 { "package_name": "com.valvesoftware.Steam", "custom_commands": [] },
-                { "package_name": "com.visualstudio.code", "custom_commands": [] },
+                {
+                    "package_name": "com.visualstudio.code",
+                    "custom_commands": [
+                        "flatpak run --env=NODE_NO_WARNINGS=1 --user com.visualstudio.code --install-extension atoolz.kitty-vscode-toolkit --force",
+                        "flatpak run --env=NODE_NO_WARNINGS=1 --user com.visualstudio.code --install-extension sumneko.lua --force",
+                        "flatpak run --env=NODE_NO_WARNINGS=1 --user com.visualstudio.code --install-extension mads-hartmann.bash-ide-vscode --force",
+                        "(true)#flatpak run --env=NODE_NO_WARNINGS=1 --user com.visualstudio.code --install-extension davidanson.vscode-markdownlint --force",
+                        "flatpak run --env=NODE_NO_WARNINGS=1 --user com.visualstudio.code --install-extension shd101wyy.markdown-preview-enhanced --force",
+                        "flatpak run --env=NODE_NO_WARNINGS=1 --user com.visualstudio.code --install-extension catppuccin.catppuccin-vsc-pack --force"
+                    ]
+                },
                 { "package_name": "io.github.kolunmi.Bazaar", "custom_commands": [] },
                 { "package_name": "org.onlyoffice.desktopeditors", "custom_commands": [] },
                 { "package_name": "org.gnome.gedit", "custom_commands": [] },
