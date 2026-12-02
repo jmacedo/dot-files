@@ -152,26 +152,17 @@ install_bin_from_github() {
     fi
 
     if [[ -z "$binary_download_url" ]]; then
-        if ! release_json="$(
-            curl --fail --silent --show-error --location \
-            #    --header "Accept: application/vnd.github+json" "$release_api_url" |
-            #    jq -er --arg pattern "$filename_pattern" \
-            #        '[.assets[].browser_download_url | select(test($pattern; "i"))] |
-            #        if length == 1 then .[0] else empty end'
-                --header "Accept: application/vnd.github+json" "$release_api_url"
-        )"; then
+        if ! release_json="$(curl --fail --silent --show-error --location --header "Accept: application/vnd.github+json" "$release_api_url")"; then
             printf "Installation of '%s' failed.\nCould not fetch release metadata: %s.\n" "$binary_name" "$release_api_url" >&2
             return 1
         fi
 
         if ! binary_download_url="$(
-            jq -er --arg pattern "$filename_pattern" \
-                '[.assets[].browser_download_url | select(test($pattern; "i"))] |
-                if length == 1 then .[0] else empty end' <<< "$release_json"
+            jq -er --arg pattern "$filename_pattern" '[.assets[].browser_download_url | select(test($pattern; "i"))] | if length == 1 then .[0] else empty end' <<< "$release_json"
         )"; then
-            printf "Installation of '%s' failed.\nNo single release asset matched pattern '%s'.\nAvailable assets:\n" \
-                "$binary_name" "$filename_pattern" >&2
-                jq -r '.assets[].name' <<< "$release_json" >&2
+            printf "Installation of '%s' failed.\nNo single release asset matched pattern '%s'.\nAvailable assets:\n" "$binary_name" "$filename_pattern" >&2
+            jq -r '.assets[].name' <<< "$release_json" >&2
+
             return 1
         fi
 
