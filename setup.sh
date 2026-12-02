@@ -341,7 +341,7 @@ main_flatpaks() {
     mkdir -p -- "$HOME_FLATPAK_CONFIGS_FOLDER"
     flatpak remote-add --user --if-not-exists flathub "$FLATHUB_REPO"
 
-    json_to_array ".applications.flatpaks.list[]" flatpak_list < "$JSON_PARAMETERS_PATH"
+    json_to_array ".applications.flatpak.list[]" flatpak_list < "$JSON_PARAMETERS_PATH"
     for flatpak_object in "${flatpak_list[@]}"; do
         json_to_string ".package_name" package_name <<< "$flatpak_object" || return 1
 
