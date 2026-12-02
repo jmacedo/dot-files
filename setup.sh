@@ -406,12 +406,12 @@ main_fonts() {
     local font=""
 
     json_to_array ".fonts.nerd_fonts[]" fonts_list < "$JSON_PARAMETERS_PATH" || return 1
-    for font in "${fonts_list}"; do
+    for font in "${fonts_list[@]}"; do
         install_web_font "$font"
     done
 
     json_to_array ".fonts.local_fonts[]" fonts_list < "$JSON_PARAMETERS_PATH" || return 1
-    for font in "${fonts_list}"; do
+    for font in "${fonts_list[@]}"; do
         install_local_font "$font"
     done
 
