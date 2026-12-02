@@ -130,6 +130,7 @@ install_bin_from_github() {
     local release_json=""
     local binary_download_url_cache_file="$SCRIPT_DIR/$binary_name.bin-url.cache"
     local binary_path=""
+    local cached_pattern=""
 
     local temp_file="$(mktemp)"
     exclude_temp_path "$temp_file"
@@ -137,12 +138,13 @@ install_bin_from_github() {
     local extraction_dir="$(mktemp -d)"
     exclude_temp_path "$extraction_dir"
 
+    # Validate repo name.
     if [[ -z "$repository" ]]; then
         printf "Invalid empty repository for binary install from github.\n"
         return 1
     fi
 
-    local cached_pattern=""
+    # Get download URL from cache, if exists.
     if [[ -f "$binary_download_url_cache_file" ]]; then
         cached_pattern="$(head -n 1 "$binary_download_url_cache_file")"
 
@@ -151,6 +153,7 @@ install_bin_from_github() {
         fi
     fi
 
+    # Defines the binary download url, if its not loaded from cache.
     if [[ -z "$binary_download_url" ]]; then
         if ! release_json="$(curl --fail --silent --show-error --location --header "Accept: application/vnd.github+json" "$release_api_url")"; then
             printf "Installation of '%s' failed.\nCould not fetch release metadata: %s.\n" "$binary_name" "$release_api_url" >&2
@@ -166,14 +169,16 @@ install_bin_from_github() {
             return 1
         fi
 
+        # Writes the binary download url into the cache.
         printf '%s\n%s\n' "$filename_pattern" "$binary_download_url" > "$binary_download_url_cache_file"
     fi
 
-    # Backup current.
+    # Backup current eventually existing binary.
     backup_path "$LOCAL_BIN_DIR/$binary_name"
     backup_path "$install_dir"
     mkdir -p -- "$install_dir"
 
+    # Download new binary package.
     curl --fail --location "$binary_download_url" --output "$temp_file"
 
     # Extract files.
@@ -196,6 +201,7 @@ install_bin_from_github() {
             ;;
     esac
 
+    # Validates binary file.
     binary_path="$(find "$extraction_dir" -type f -name "$binary_name" -print -quit)"
     if [[ -z "$binary_path" || ! -f "$binary_path" ]]; then # Validates the extracted binary.
         printf "Installation of '%s' failed.\nMissing '%s' binary in release asset: %s\n" "$binary_name" "$binary_download_url" >&2
