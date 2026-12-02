@@ -392,7 +392,7 @@ main_configs() {
     local -a dot_files_list=()
     local dot_file=""
 
-    json_to_array ".dot_files" dot_files_list < "$JSON_PARAMETERS_PATH" || return 1
+    json_to_array ".dot_files[]" dot_files_list < "$JSON_PARAMETERS_PATH" || return 1
 
     for dot_file in "${dot_files_list[@]}"; do
         install_config "$dot_file"

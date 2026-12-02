@@ -209,7 +209,7 @@ json_to_array() {
     local -n out_array="${2:?missing destination array}"
     local output=""
 
-    if ! output="$(jq -c "$filter")"; then
+    if ! output="$(jq -cr "$filter")"; then
         printf "jq failed. Filter: %s\n" "$filter" >&2
         return 1
     fi
