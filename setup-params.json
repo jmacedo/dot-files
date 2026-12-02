@@ -107,7 +107,7 @@
                         "variant": "lavender"
                     },
                     "custom_commands": [
-                        "install_config '.config/yazi' >&2",
+                        "install_config '@@SCRIPT_DIR@@/.config/yazi' >&2",
                         "rm -f -- '@@HOME@@/.config/yazi/theme.toml' >&2",
                         "ln -s -- '@@HOME@@/.config/yazi/themes/catppuccin/@@YAZI_FLAVOR@@/catppuccin-@@YAZI_FLAVOR@@-@@YAZI_FLAVOR_VARIANT@@.toml' '@@HOME@@/.config/yazi/theme.toml' >&2"
                     ]
