@@ -287,7 +287,7 @@ _main_install_binaries() {
 
         install_bin_from_github "$repo_name" "$version" "$bin_name" "$strip_components" "$asset_pattern" || return 1
 
-        json_to_array '.custom_commands[]' custom_commands < "$binary_object" || return 1
+        json_to_array '.custom_commands[]' custom_commands <<< "$binary_object" || return 1
 
         for command in "${custom_commands[@]}"; do
             parsed_command=""
