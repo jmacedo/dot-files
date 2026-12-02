@@ -127,10 +127,13 @@ install_bin_from_github() {
     local release_api_url="https://api.github.com/repos/${repository}/releases/${version}"
     local install_dir="$CUSTOM_USER_APPS_DIR/$binary_name"
     local binary_download_url=""
+    local release_json=""
     local binary_download_url_cache_file="$SCRIPT_DIR/$binary_name.bin-url.cache"
     local binary_path=""
+
     local temp_file="$(mktemp)"
     exclude_temp_path "$temp_file"
+
     local extraction_dir="$(mktemp -d)"
     exclude_temp_path "$extraction_dir"
 
@@ -149,14 +152,26 @@ install_bin_from_github() {
     fi
 
     if [[ -z "$binary_download_url" ]]; then
-        if ! binary_download_url="$(
+        if ! release_json="$(
             curl --fail --silent --show-error --location \
-                --header "Accept: application/vnd.github+json" "$release_api_url" |
-                jq -er --arg pattern "$filename_pattern" \
-                    '[.assets[].browser_download_url | select(test($pattern; "i"))] |
-                    if length == 1 then .[0] else empty end'
+            #    --header "Accept: application/vnd.github+json" "$release_api_url" |
+            #    jq -er --arg pattern "$filename_pattern" \
+            #        '[.assets[].browser_download_url | select(test($pattern; "i"))] |
+            #        if length == 1 then .[0] else empty end'
+                --header "Accept: application/vnd.github+json" "$release_api_url"
         )"; then
-            printf "Installation of '%s' failed.\nExpected one matching release asset.\n" "$binary_name" >&2
+            printf "Installation of '%s' failed.\nCould not fetch release metadata: %s.\n" "$binary_name" "$release_api_url" >&2
+            return 1
+        fi
+
+        if ! binary_download_url="$(
+            jq -er --arg pattern "$filename_pattern" \
+                '[.assets[].browser_download_url | select(test($pattern; "i"))] |
+                if length == 1 then .[0] else empty end' <<< "$release_json"
+        )"; then
+            printf "Installation of '%s' failed.\nNo single release asset matched pattern '%s'.\nAvailable assets:\n" \
+                "$binary_name" "$filename_pattern" >&2
+                jq -r '.assets[].name' <<< "$release_json" >&2
             return 1
         fi
 
@@ -180,6 +195,9 @@ install_bin_from_github() {
             ;;
         *.txz)
             tar --extract --xz --strip-components="$strip_components" --file "$temp_file" --directory "$extraction_dir"
+            ;;
+        *.tbz|*.tbz2)
+            bsdtar -xf "$temp_file" --strip-components "$strip_components" -C "$extraction_dir"
             ;;
         *)
             printf "Invalid archive URL: '%s'\n" "$binary_download_url" >&2

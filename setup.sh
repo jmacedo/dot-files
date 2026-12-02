@@ -281,6 +281,7 @@ _main_install_binaries() {
                 fi
             ;;
             eza) asset_pattern='eza_x86_64-unknown-linux-gnu\.tar\.gz$' ;;
+            btop) asset_pattern='btop-x86_64-.*linux-musl\.(tar\.gz|tbz)$' ;;
             create-webapp) asset_pattern='create-webapp.*\.tar\.gz$' ;;
             #create-webapp) asset_pattern='create-webapp.*bash.*\.tar\.gz$' ;;
         esac
