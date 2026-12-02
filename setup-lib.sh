@@ -226,24 +226,12 @@ json_to_array() {
 json_to_string() {
     local filter="${1:?missing jq filter}"
     local -n out_string="${2:?missing destination string}"
-    local default_value="${3:-}"
     local output=""
 
-    if [[ -n "$default_value" ]]; then
-        if ! out_string="$(jq -re "$filter")"; then
-            printf "jq failed. Filter: %s\n" "$filter" >&2
-            return 1
-        fi
-    else
-        if ! out_string="$(jq -r "$filter // $default_value")"; then
-            printf "jq failed. Filter: %s\n" "$filter" >&2
-            return 1
-        fi
+    if ! out_string="$(jq -re "$filter")"; then
+        printf "jq failed. Filter: %s\n" "$filter" >&2
+        return 1
     fi
 
     return 0
-}
-
-print_usage() {
-
 }

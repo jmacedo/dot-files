@@ -264,14 +264,16 @@ _main_install_binaries() {
         json_to_string '.repo' repo_name <<< "$binary_object" || return 1
         json_to_string '.version' version <<< "$binary_object" || return 1
         json_to_string '.bin_name' bin_name <<< "$binary_object" || return 1
-        json_to_string '.strip_components' strip_components < "$binary_object" 0 || return 1
-        json_to_string '.catppuccin.flavor' catppuccin_flavor < "$binary_object" "" || return 1
-        json_to_string '.catppuccin.variant', catppuccin_variant < "$binary_object" "" || return 1
+        json_to_string '.strip_components' strip_components <<< "$binary_object" || return 1
 
         case "$bin_name" in
             kitty) asset_pattern='kitty-.*x86_64\.txz$' ;;
             yazi)
                 asset_pattern='x86_64.*linux-gnu\.zip$'
+
+                json_to_string '.catppuccin.flavor' catppuccin_flavor <<< "$binary_object" || return 1
+
+                json_to_string '.catppuccin.variant' catppuccin_variant <<< "$binary_object" || return 1
 
                 if [[ -z "${YAZI_FLAVOR:-}" || -z "${YAZI_FLAVOR_VARIANT:-}" ]]; then
                     export YAZI_FLAVOR="$catppuccin_flavor"
