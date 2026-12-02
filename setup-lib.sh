@@ -228,10 +228,11 @@ json_to_string() {
     local -n out_string="${2:?missing destination string}"
     local output=""
 
-    if ! out_string="$(jq -re "$filter")"; then
-        printf "jq failed. Filter: %s\n" "$filter" >&2
-        return 1
-    fi
+    out_string="$(jq -re "$filter")"
+    #if ! out_string="$(jq -re "$filter")"; then
+    #    printf "jq failed. Filter: %s\n" "$filter" >&2
+    #    return 1
+    #fi
 
     return 0
 }
