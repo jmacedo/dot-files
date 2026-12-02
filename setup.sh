@@ -311,9 +311,9 @@ _main_install_binaries() {
 }
 
 _main_install_own() {
-    install_diff_so_fancy || return 1
-    install_docker || return 1
-    install_nodejs || return 1
+    _install_diff_so_fancy || return 1
+    _install_docker || return 1
+    _install_nodejs || return 1
 
     return 0
 }
