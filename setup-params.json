@@ -145,7 +145,7 @@
                 {
                     "name": "TickTick",
                     "url": "https://ticktick.com/webapp/#g/6ad916ec3e58951d1f321b71/tasks",
-                    "icon": "https://img.icons8.com/fluency/96/tick-tick.png",
+                    "icon": "https://img.icons8.com/fluency/96/tick-tick.png"
                 },
                 {
                     "name": "Xmind",
@@ -160,7 +160,7 @@
                 {
                     "name": "Proton Mail",
                     "url": "https://mail.proton.me/u/1/inbox#category=primary",
-                    "icon": "https://img.icons8.com/color/96/protonmail-2.png",
+                    "icon": "https://img.icons8.com/color/96/protonmail-2.png"
                 },
                 {
                     "name": "Gmail",

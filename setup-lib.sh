@@ -201,3 +201,49 @@ install_bin_from_github() {
 
     return 0
 }
+
+# Fills an array with a compact line of jq filter.
+# Reads the JSON from stdin; returns 1 if jq fails.
+json_to_array() {
+    local filter="${1:?missing jq filter}"
+    local -n out_array="${2:?missing destination array}"
+    local output=""
+
+    if ! output="$(jq -c "$filter")"; then
+        printf "jq failed. Filter: %s\n" "$filter" >&2
+        return 1
+    fi
+
+    out_array=()
+
+    if [[ -n "$output" ]]; then
+        mapfile -t out_array <<< "$output"
+    fi
+
+    return 0
+}
+
+json_to_string() {
+    local filter="${1:?missing jq filter}"
+    local -n out_string="${2:?missing destination string}"
+    local default_value="${3:-}"
+    local output=""
+
+    if [[ -n "$default_value" ]]; then
+        if ! out_string="$(jq -re "$filter")"; then
+            printf "jq failed. Filter: %s\n" "$filter" >&2
+            return 1
+        fi
+    else
+        if ! out_string="$(jq -r "$filter // $default_value")"; then
+            printf "jq failed. Filter: %s\n" "$filter" >&2
+            return 1
+        fi
+    fi
+
+    return 0
+}
+
+print_usage() {
+
+}

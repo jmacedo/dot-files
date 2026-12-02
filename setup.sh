@@ -9,18 +9,12 @@
 # `-o pipefail` - Raise errors inside a chain of commands (`cmdA | cmdB | cmdC`) instead of by default use the last command status code.
 set -Eeuo pipefail
 
-# Regex única para selecionar assets de release (Linux x86_64/amd64/x64).
-readonly BINARY_ASSET_PATTERN='.*((unknown-)?linux(-gnu)?).*(x86_64|amd64|x64).*\.(tar\.gz|txz|zip)$|.*(x86_64|amd64|x64).*((unknown-)?linux(-gnu)?).*\.(tar\.gz|txz|zip)$'
-
-install_docker() {
+_install_docker() {
     local apt_source_template="${SCRIPT_DIR:-$HOME}/docker/docker.sources"
-    local code_name=""
-    local architecture=""
-    local apt_source_temp=""
-    local gpg_temp=""
+    local code_name="" architecture="" apt_source_temp="" gpg_temp=""
 
     apt_source_temp="$(mktemp)" || return 1
-    exclude_temp_path "$apt_'source_temp"
+    exclude_temp_path "$apt_source_temp"
 
     gpg_temp="$(mktemp)" || return 1
     exclude_temp_path "$gpg_temp"
@@ -94,7 +88,7 @@ install_docker() {
     return 0
 }
 
-install_nodejs() {
+_install_nodejs() {
     # TODO: Update to get last version dinamically.
     local version="v26.13.1"
     local platform="linux-x64"
@@ -114,7 +108,7 @@ install_nodejs() {
     return 0
 }
 
-install_diff_so_fancy() {
+_install_diff_so_fancy() {
     local repository="so-fancy/diff-so-fancy"
     local version="latest"
     local binary_name="diff-so-fancy"
@@ -169,7 +163,7 @@ install_diff_so_fancy() {
     return 0
 }
 
-install_cosmic_configs() {
+_install_cosmic_configs() {
     local source="${SCRIPT_DIR:-$HOME}/.config/cosmic"
     local destination="${HOME:-}/.config/cosmic"
 
@@ -216,57 +210,89 @@ main_import_catppuccin_os_theme() {
     return 0
 }
 
-main_install() {
-    # Apt packages.
-    while IFS= read -r apt_object; do
-        local package_name="$(jq -r ".package_name" <<< "$apt_object")"
-        sudo apt install -y "$package_name"
+_main_install_apt() {
+    local -a apt_list=()
+    local -a custom_commands=()
+    local apt_object=""
+    local package_name=""
+    local command="" parsed_command=""
 
-        while IFS= read -r command; do
-            if ! eval "$command"; then
-                printf "Failed installing '%s' apt installation.\nError running the command:\n%s\n" "$package_name" "$command"
+    json_to_array '.applications.apt.list[]' apt_list < "$JSON_PARAMETERS_PATH" || return 1
+
+    for apt_object in "${apt_list[@]}"; do
+        package_name="$(jq -re '.package_name' <<< "$apt_object")" || {
+            printf "Apt package without a name: %s\n" "$apt_object" >&2
+            return 1
+        }
+
+        sudo apt install -y "$package_name" || return 1
+
+        json_to_array '.custom_commands[]' custom_commands <<< "$apt_object" || return 1
+
+        for command in "${custom_commands[@]}"; do
+            parsed_command=""
+
+            if [[ -z "$command" ]]; then
+                printf "Empty custom command for package '%s'.\n" "$package_name" >&2
                 return 1
             fi
-        done < <(jq -r ".custom_commands[]" <<< "$apt_object")
-    done < <(jq -rc ".applications.apt.list[]" "$JSON_PARAMETERS_PATH")
 
-    # Binaries packages.
-    while IFS= read -r binary_object; do
-        local repo_name="$(jq -r ".repo" <<< "$binary_object")"
-        local bin_name="$(jq -r ".bin_name" <<< "$binary_object")"
-        local version="$(jq -r ".version" <<< "$binary_object")"
-        local strip_components="$(jq -r ".strip_components" <<< "$binary_object")"
-        local catppuccin_flavor="$(jq -r ".catppuccin.flavor" <<< "$binary_object")"
-        local catppuccin_variant="$(jq -r ".catppuccin.variant" <<< "$binary_object")"
-        local asset_pattern="$BINARY_ASSET_PATTERN"
+            parsed_command=$(expand_variables "$command")
+
+            if ! eval "$parsed_command"; then
+                printf "Failed installing '%s'.\nCommand:\n%s\n" "$package_name" "$parsed_command" >&2
+                return 1
+            fi
+        done
+    done
+
+    return 0
+}
+
+_main_install_binaries() {
+    local repo_name="" bin_name="" version="" strip_components="" catppuccin_flavor="" catppuccin_variant=""
+    local -a binaries_list=()
+    local binary_object=""
+    local -r BINARY_ASSET_PATTERN='.*((unknown-)?linux(-gnu)?).*(x86_64|amd64|x64).*\.(tar\.gz|txz|zip)$|.*(x86_64|amd64|x64).*((unknown-)?linux(-gnu)?).*\.(tar\.gz|txz|zip)$'
+    local asset_pattern="$BINARY_ASSET_PATTERN"
+    local -a custom_commands=()
+    local command="" parsed_command=""
+
+    json_to_array '.applications.binary.list[]' binaries_list < "$JSON_PARAMETERS_PATH" || return 1
+
+    for binary_object in "${binaries_list[@]}"; do
+        json_to_string '.repo' repo_name <<< "$binary_object" || return 1
+        json_to_string '.version' version <<< "$binary_object" || return 1
+        json_to_string '.bin_name' bin_name <<< "$binary_object" || return 1
+        json_to_string '.strip_components' strip_components < "$binary_object" 0 || return 1
+        json_to_string '.catppuccin.flavor' catppuccin_flavor < "$binary_object" "" || return 1
+        json_to_string '.catppuccin.variant', catppuccin_variant < "$binary_object" "" || return 1
 
         case "$bin_name" in
-            kitty)
-                asset_pattern='kitty-.*x86_64\.txz$'
-                ;;
+            kitty) asset_pattern='kitty-.*x86_64\.txz$' ;;
             yazi)
                 asset_pattern='x86_64.*linux-gnu\.zip$'
-                ;;
-            eza)
-                asset_pattern='eza_x86_64-unknown-linux-gnu\.tar\.gz$'
-                ;;
+
+                if [[ -z "${YAZI_FLAVOR:-}" || -z "${YAZI_FLAVOR_VARIANT:-}" ]]; then
+                    export YAZI_FLAVOR="$catppuccin_flavor"
+                    export YAZI_FLAVOR_VARIANT="$catppuccin_variant"
+                fi
+            ;;
+            eza) asset_pattern='eza_x86_64-unknown-linux-gnu\.tar\.gz$' ;;
+            create-webapp) asset_pattern='create-webapp.*\.tar\.gz$' ;;
+            #create-webapp) asset_pattern='create-webapp.*bash.*\.tar\.gz$' ;;
         esac
 
-        install_bin_from_github "$repo_name" "$version" "$bin_name" "$strip_components" "$asset_pattern"
+        install_bin_from_github "$repo_name" "$version" "$bin_name" "$strip_components" "$asset_pattern" || return 1
 
-        while IFS= read -r command; do
-            local parsed_command=""
+        json_to_array '.custom_commands[]' custom_commands < "$binary_object" || return 1
+
+        for command in "${custom_commands[@]}"; do
+            parsed_command=""
 
             if [[ -z "$command" ]]; then
                 printf "Installation of '%s' failed.\nInvalid empty command '%s'.\n" "$repo_name" "$command"
                 return 1
-            fi
-
-            # On installation Yazi custom commands demands these variables to expand the placeholders inside custom commands.
-            # See: expand_variables() - Setup internal function
-            if [[ "$bin_name" == "yazi" && (-z "${YAZI_FLAVOR:-}" || -z "${YAZI_FLAVOR_VARIANT:-}") ]]; then
-                export YAZI_FLAVOR="$catppuccin_flavor"
-                export YAZI_FLAVOR_VARIANT="$catppuccin_variant"
             fi
 
             parsed_command=$(expand_variables "$command")
@@ -275,17 +301,24 @@ main_install() {
                 printf "Installation of '%s' failed.\nError running the command:\n%s\n" "$repo_name" "$parsed_command"
                 return 1
             fi
-        done < <(jq -r ".custom_commands[]" <<< "$binary_object")
-    done < <(jq -rc ".applications.binary.list[]" "$JSON_PARAMETERS_PATH")
+        done
+    done
 
-    # Installation of "diff-so-fancy" for git diff's.
-    install_diff_so_fancy
+    return 0
+}
 
-    # Docker installation.
-    install_docker
+_main_install_own() {
+    install_diff_so_fancy || return 1
+    install_docker || return 1
+    install_nodejs || return 1
 
-    # Nodejs installation.
-    install_nodejs
+    return 0
+}
+
+main_install() {
+    _main_install_apt || return 1
+    _main_install_binaries || return 1
+    _main_install_own || return 1
 
     return 0
 }
@@ -299,27 +332,35 @@ main_flatpaks() {
     local FLATHUB_REPO="https://flathub.org/repo/flathub.flatpakrepo"
     local VSCODE_EXTENSIONS_LIST_FILE="config/Code/User/vscode-extensions.list"
     local HOME_SHARE_APPLICATIONS="${HOME}/.local/share/applications"
+    local -a flatpak_list=() custom_commands=()
+    local flatpak_object="" package_name="" command="" parsed_command=""
 
     mkdir -p -- "$HOME_FLATPAK_CONFIGS_FOLDER"
     flatpak remote-add --user --if-not-exists flathub "$FLATHUB_REPO"
 
-    while IFS= read -r flatpak_object; do
-        local package_name="$(jq -r ".package_name" <<< "$flatpak_object")"
+    for flatpak_object in "${flatpak_list[@]}"; do
+        json_to_string ".package_name" package_name <<< "$flatpak_object" || return 1
 
-        flatpak install --user --noninteractive --or-update flathub "$package_name"
+        flatpak install --user --noninteractive --or-update flathub "$package_name" || return 1
 
-        while IFS= read -r command; do
+        json_to_array ".custom_commands[]" custom_commands <<< "$flatpak_object" || return 1
+
+        for command in "${custom_commands[@]}"; do
+            parsed_command=""
+
             if [[ -z "$command" ]]; then
                 printf "Installation of '%s' failed.\nInvalid empty command '%s'.\n" "$package_name" "$command"
                 return 1
             fi
 
-            if ! eval "$command"; then
-                printf "Installation of '%s' failed.\nError running the command:\n%s\n" "$package_name" "$command"
+            parsed_command=$(expand_variables "$command")
+
+            if ! eval "$parsed_command"; then
+                printf "Installation of '%s' failed.\nError running the command:\n%s\n" "$package_name" "$parsed_command"
                 return 1
             fi
-        done < <(jq -r ".custom_commands[]" <<< "$flatpak_object")
-    done < <(jq -rc ".applications.flatpak.list[]" "$JSON_PARAMETERS_PATH")
+        done
+    done
 
     # TODO: Verify if this is a "VM situation", or a real PopOS issue (including new 26.04 update).
     # On PopOS 24.04, some flatpak apps bugged to launch.
@@ -346,11 +387,16 @@ main_flatpaks() {
 }
 
 main_configs() {
-    while IFS= read -r dot_file; do
-        install_config "$dot_file"
-    done < <(jq -r ".dot_files[]" "$JSON_PARAMETERS_PATH")
+    local -a dot_files_list=()
+    local dot_file=""
 
-    install_cosmic_configs || echo "Error copying cosmic settings." >&2
+    json_to_array ".dot_files" dot_files_list < "$JSON_PARAMETERS_PATH" || return 1
+
+    for dot_file in "${dot_files_list[@]}"; do
+        install_config "$dot_file"
+    done
+
+    install_cosmic_configs
 
     backup_path "$HOME/.sbxenv.yaml"
     install -m 644 "$SCRIPT_DIR/docker/.sbxenv.yaml.local" "$HOME/.sbxenv.yaml"
@@ -359,56 +405,75 @@ main_configs() {
 }
 
 main_fonts() {
-    # NerdFonts.
-    while IFS= read -r nerd_font; do
-        install_web_font "$nerd_font"
-    done < <(jq -r ".fonts.nerd_fonts[]" "$JSON_PARAMETERS_PATH")
+    local -a fonts_list=()
+    local font=""
 
-    # Local fonts.
-    while IFS= read -r local_font; do
-        install_local_font "$local_font"
-    done < <(jq -r ".fonts.local_fonts[]" "$JSON_PARAMETERS_PATH")
+    json_to_array ".fonts.nerd_fonts[]" fonts_list < "$JSON_PARAMETERS_PATH" || return 1
+    for font in "${fonts_list}"; do
+        install_web_font "$font"
+    done
+
+    json_to_array ".fonts.local_fonts[]" fonts_list < "$JSON_PARAMETERS_PATH" || return 1
+    for font in "${fonts_list}"; do
+        install_local_font "$font"
+    done
 
     fc-cache --really-force
 
     return 0
 }
 
-main() {
-    sudo apt update -y
-
-    sudo apt upgrade -y
-    sudo apt autoremove -y
-    sudo apt autoclean
-    sudo apt install -y jq || exit 1
-
-    local LOCAL_BIN_DIR="$HOME/.local/bin"
-    local SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)" # Absolute path
-    local JSON_PARAMETERS_PATH="$SCRIPT_DIR/setup-params.json"
-    local __datetime_pattern="$(jq -r '.installations_backups.datetime_pattern' "$JSON_PARAMETERS_PATH")"
-    local __bkp_extension="$(jq -r '.installations_backups.backup_extension' "$JSON_PARAMETERS_PATH")"
-    local __apps_dir="$(jq -r '.custom_directories.apps_directory' "$JSON_PARAMETERS_PATH")"
-    local CUSTOM_USER_APPS_DIR="$HOME/$__apps_dir"
-    local START_DATE_TIME="$(date "$__datetime_pattern")"
-    local BACKUP_EXT="$__bkp_extension"
-
-    # Include external libraries.
+main_include_external_libraries() {
     while IFS= read -r external_library; do
         source "$SCRIPT_DIR/$external_library"
     done < <(jq -r ".runtime.external_libraries[]" "$JSON_PARAMETERS_PATH")
+}
 
+main_folders() {
     # Home folders structure.
     mkdir -p -- "$LOCAL_BIN_DIR" \
         "$CUSTOM_USER_APPS_DIR" \
-
         "$HOME/.local/share/flatpak" \
         "$HOME/.local/share/applications" \
         "$HOME/.local/share/zoxide"
 
     # Custom directories.
-    while IFS= read -r directory; do
-        mkdir -p -- "$HOME/$directory"
-    done < <(jq -r ".custom_directories.list[]" "$JSON_PARAMETERS_PATH")
+    json_to_array ".custom_directories.list[]" custom_dir_list < "$JSON_PARAMETERS_PATH" || return 1
+
+    for custom_dir in "${custom_dir_list[@]}"; do
+        mkdir -p -- "${HOME}/${custom_dir}"
+    done
+}
+
+main() {
+    sudo apt update -y
+    sudo apt upgrade -y
+    sudo apt install -y jq || exit 1
+    sudo apt autoremove -y
+    sudo apt autoclean
+
+    local SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)" # Absolute path
+    local JSON_PARAMETERS_PATH="$SCRIPT_DIR/setup-params.json"
+    local __datetime_pattern="" __bkp_extension="" __apps_dir=""
+
+    if ! jq empty "$JSON_PARAMETERS_PATH"; then
+        printf "Could not parse setup parameters in '%s'.\n" "$JSON_PARAMETERS_PATH" >&2
+        exit 1
+    else
+        __datetime_pattern="$(jq -r '.installations_backups.datetime_pattern' "$JSON_PARAMETERS_PATH")" || exit 1
+        __bkp_extension="$(jq -r '.installations_backups.backup_extension' "$JSON_PARAMETERS_PATH")" || exit 1
+        __apps_dir="$(jq -r '.custom_directories.apps_directory' "$JSON_PARAMETERS_PATH")" || exit 1
+    fi
+
+    local LOCAL_BIN_DIR="$HOME/.local/bin"
+    local CUSTOM_USER_APPS_DIR="$HOME/$__apps_dir"
+    local START_DATE_TIME="$(date "$__datetime_pattern")"
+    local BACKUP_EXT="$__bkp_extension"
+    local -a custom_dir_list=()
+    local custom_dir=""
+
+    main_include_external_libraries
+    main_folders
 
     # Main execution.
     command clear
@@ -416,7 +481,6 @@ main() {
     main_configs
     main_flatpaks
     main_fonts
-
     # Applies Pop OS Catppuccin theme.
     main_import_catppuccin_os_theme || echo "OS theme not applied." >&2
 
