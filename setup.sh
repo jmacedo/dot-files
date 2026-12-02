@@ -341,6 +341,7 @@ main_flatpaks() {
     mkdir -p -- "$HOME_FLATPAK_CONFIGS_FOLDER"
     flatpak remote-add --user --if-not-exists flathub "$FLATHUB_REPO"
 
+    json_to_array ".applications.flatpaks.list[]" flatpak_list < "$JSON_PARAMETERS_PATH"
     for flatpak_object in "${flatpak_list[@]}"; do
         json_to_string ".package_name" package_name <<< "$flatpak_object" || return 1
 
@@ -399,7 +400,7 @@ main_configs() {
         install_config "$dot_file"
     done
 
-    install_cosmic_configs
+    _install_cosmic_configs
 
     backup_path "$HOME/.sbxenv.yaml"
     install -m 644 "$SCRIPT_DIR/docker/.sbxenv.yaml.local" "$HOME/.sbxenv.yaml"
